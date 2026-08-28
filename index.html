@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Votação SCS — Pós-Campeonato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0B1F17; --bg-panel:#122A20; --turf-line:#1E4433;
+    --floodlight:#F5E663; --floodlight-dim:#C7B94A;
+    --text-light:#EDF3EE; --text-muted:#8FA89A; --danger:#E0654F; --good:#5FCB8A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 64px, var(--turf-line) 64px 66px),
+      radial-gradient(1200px 600px at 50% -10%, #1C3B2C 0%, var(--bg-deep) 60%);
+    color:var(--text-light); font-family:'Inter', sans-serif; min-height:100vh; padding-bottom:40px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px;}
+  header{text-align:center;padding:20px 10px 16px;}
+  .kicker{font-family:'Roboto Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--floodlight);text-transform:uppercase;opacity:0.85;}
+  h1{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(24px,6.5vw,34px);letter-spacing:1px;margin:6px 0 4px;text-transform:uppercase;}
+  .subtitle{color:var(--text-muted);font-size:13px;}
+  .glow-line{height:2px;background:linear-gradient(90deg, transparent, var(--floodlight), transparent);margin:14px auto 0;max-width:260px;opacity:0.7;}
+
+  nav.tabs{display:flex;gap:6px;background:var(--bg-panel);border:1px solid var(--turf-line);border-radius:14px;padding:5px;margin:16px 0 20px;}
+  nav.tabs button{flex:1;background:transparent;border:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;padding:11px 4px;border-radius:10px;cursor:pointer;}
+  nav.tabs button.active{background:var(--floodlight);color:#12210F;box-shadow:0 2px 14px rgba(245,230,99,0.3);}
+
+  .panel{background:var(--bg-panel);border:1px solid var(--turf-line);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .panel h2{font-family:'Anton',sans-serif;font-weight:400;font-size:19px;text-transform:uppercase;letter-spacing:0.5px;margin:0 0 4px;}
+  .panel .hint{color:var(--text-muted);font-size:13px;margin:0 0 16px;line-height:1.5;}
+
+  select, input, textarea{width:100%;background:#0E2118;border:1px solid var(--turf-line);color:var(--text-light);padding:12px 14px;border-radius:10px;font-size:15px;font-family:'Inter',sans-serif;}
+  textarea{font-family:'Roboto Mono',monospace;}
+  select:focus, input:focus, textarea:focus{outline:2px solid var(--floodlight);outline-offset:1px;}
+
+  .player-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--turf-line);}
+  .player-row:last-child{border-bottom:none;}
+  .p-name{flex:1;font-weight:600;font-size:14.5px;}
+  .slider-block{display:flex;align-items:center;gap:10px;width:150px;}
+  input[type=range]{-webkit-appearance:none;flex:1;height:4px;border-radius:2px;background:var(--turf-line);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--floodlight);cursor:pointer;box-shadow:0 0 8px rgba(245,230,99,0.6);}
+  .score-badge{font-family:'Roboto Mono',monospace;font-weight:700;font-size:14px;width:30px;text-align:center;color:var(--floodlight);}
+
+  button.primary{width:100%;background:var(--floodlight);color:#12210F;border:none;font-family:'Inter',sans-serif;font-weight:700;font-size:14.5px;padding:14px;border-radius:12px;cursor:pointer;margin-top:8px;}
+  button.secondary{width:100%;background:transparent;border:1px solid var(--turf-line);color:var(--text-light);font-family:'Inter',sans-serif;font-weight:600;font-size:13px;padding:11px;border-radius:12px;cursor:pointer;margin-top:10px;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--good);color:#0B1F17;font-weight:700;font-size:13px;padding:11px 20px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,0.4);opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;z-index:50;text-align:center;max-width:88%;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+  .toast.err{background:var(--danger);color:#2A0E09;}
+
+  .rank-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--turf-line);}
+  .rank-pos{font-family:'Anton',sans-serif;font-size:16px;color:var(--floodlight-dim);width:22px;}
+  .rank-info{flex:1;min-width:0;}
+  .rank-name{font-weight:600;font-size:14.5px;}
+  .rank-meta{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .rank-score{font-family:'Anton',sans-serif;font-size:22px;color:var(--floodlight);min-width:44px;text-align:right;}
+
+  table.compare-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.compare-table th{text-align:left;color:var(--text-muted);font-size:10.5px;text-transform:uppercase;padding:6px 4px;border-bottom:1px solid var(--turf-line);}
+  table.compare-table td{padding:8px 4px;border-bottom:1px solid var(--turf-line);}
+  table.compare-table tr:last-child td{border-bottom:none;}
+  .delta-up{color:var(--good);font-weight:700;}
+  .delta-down{color:var(--danger);font-weight:700;}
+  .delta-flat{color:var(--text-muted);}
+  .pos-tag{font-family:'Roboto Mono',monospace;font-size:10px;padding:3px 7px;border-radius:6px;font-weight:700;margin-left:6px;}
+  .pos-tag.ATA{background:rgba(224,101,79,0.18);color:#F0917B;}
+  .pos-tag.DEF{background:rgba(79,168,224,0.18);color:#4FA8E0;}
+  .pos-tag.GOL{background:rgba(245,230,99,0.18);color:var(--floodlight-dim);}
+
+  .lock-box{text-align:center;padding:10px 0;}
+  .lock-box .lock-icon{font-size:32px;margin-bottom:10px;}
+
+  .team-card{background:#0E2118;border:1px solid var(--turf-line);border-radius:14px;padding:16px 18px;margin-bottom:14px;position:relative;overflow:hidden;}
+  .team-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg, var(--floodlight), transparent 70%);}
+  .team-card h3{font-family:'Anton',sans-serif;font-weight:400;font-size:16px;text-transform:uppercase;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px;}
+  .team-avg{font-family:'Roboto Mono',monospace;font-size:11.5px;color:var(--floodlight);}
+  .team-gk{font-size:11.5px;color:var(--text-muted);margin-bottom:8px;}
+  .team-list{list-style:none;padding:0;margin:0;}
+  .team-list li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--turf-line);font-size:13px;}
+  .team-list li:last-child{border-bottom:none;}
+  .tl-score{font-family:'Roboto Mono',monospace;color:var(--text-muted);font-size:11.5px;}
+  .empty{text-align:center;color:var(--text-muted);font-size:13px;padding:16px 0;}
+  .attendance-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;}
+  .att-item{display:flex;align-items:center;gap:8px;padding:9px 0;font-size:13.5px;border-bottom:1px solid var(--turf-line);cursor:pointer;}
+  .att-item input{width:16px;height:16px;accent-color:var(--floodlight);flex-shrink:0;}
+  .att-item.checked .att-name{color:var(--floodlight);font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">Quadra Society · SCS</div>
+    <h1>Votação Pós-Campeonato</h1>
+    <div class="subtitle">Atualiza a nota de cada jogador — simples e anônimo</div>
+    <div class="glow-line"></div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="votar" class="active">Votar</button>
+    <button data-tab="apurar">Resultado (Master)</button>
+    <button data-tab="sortear">Sortear Times</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- VOTAR -->
+  <section id="tab-votar">
+    <div class="panel">
+      <h2>Quem está votando?</h2>
+      <p class="hint">Isso identifica seu voto só pro organizador acompanhar quem já votou — os outros jogadores nunca veem quem votou o quê.</p>
+      <select id="voterSelect"><option value="">Selecione seu nome...</option></select>
+    </div>
+
+    <div class="panel" id="voteListPanel" style="display:none;">
+      <h2>Avalie de 0 a 10</h2>
+      <p class="hint">Nível geral de jogo, considerando o campeonato e os jogos recentes.</p>
+      <div id="voteList"></div>
+      <button class="primary" id="generateCodeBtn">Gerar meu voto</button>
+    </div>
+
+    <div class="panel" id="codeResultPanel" style="display:none;">
+      <h2>Envie esse código</h2>
+      <p class="hint">Copia ou manda direto pra quem está organizando.</p>
+      <textarea id="codeOutput" readonly style="min-height:60px;color:var(--floodlight);font-size:12.5px;"></textarea>
+      <button class="primary" id="copyCodeBtn">Copiar código</button>
+      <button class="secondary" id="waShareBtn">Enviar por WhatsApp</button>
+    </div>
+  </section>
+
+  <!-- APURAR (MASTER) -->
+  <section id="tab-apurar" style="display:none;">
+    <div class="panel" id="lockPanel">
+      <div class="lock-box">
+        <div class="lock-icon">🔒</div>
+        <h2>Acesso restrito</h2>
+        <p class="hint">Só quem organiza a votação acessa essa parte.</p>
+        <input type="password" id="pinInput" placeholder="Senha">
+        <button class="primary" id="unlockBtn">Entrar</button>
+      </div>
+    </div>
+
+    <div id="masterContent" style="display:none;">
+      <div class="panel">
+        <h2>➕ Adicionar novo jogador</h2>
+        <p class="hint">Funciona só no seu aparelho, pra você já usar no Ranking e no Sortear Times agora. Pra esse jogador aparecer na lista de votação da galera (no celular deles), me avisa aqui no chat o nome e a posição — eu atualizo o arquivo principal e te devolvo pra subir no GitHub.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="newPlayerName" placeholder="Nome do jogador" style="flex:2;min-width:140px;">
+          <select id="newPlayerPosition" style="flex:1;min-width:100px;">
+            <option value="ATA">ATA</option>
+            <option value="DEF">DEF</option>
+            <option value="GOL">GOL</option>
+          </select>
+        </div>
+        <button class="primary" id="addPlayerBtn">Adicionar</button>
+      </div>
+      <div class="panel">
+        <h2>➖ Remover jogador</h2>
+        <p class="hint">Pra quem saiu do grupo. Também só no seu aparelho — me avisa no chat quando quiser tirar alguém de vez do arquivo principal.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="removePlayerSelect" style="flex:1;min-width:180px;"></select>
+        </div>
+        <button class="secondary" id="removePlayerBtn">🗑️ Remover</button>
+      </div>
+      <div class="panel">
+        <h2>Colar códigos recebidos</h2>
+        <p class="hint">Um código por linha. Fica salvo automaticamente nesse navegador — pode fechar e voltar depois que continua de onde parou.</p>
+        <textarea id="importArea" style="min-height:120px;font-size:12px;" placeholder="Cole aqui os códigos, um por linha..."></textarea>
+        <button class="primary" id="processVotesBtn">Processar votos</button>
+        <button class="secondary" id="downloadVotesBtn">⬇️ Baixar backup dos votos</button>
+        <button class="secondary" id="clearVotesBtn">🗑️ Limpar tudo (começar nova rodada)</button>
+      </div>
+      <div class="panel">
+        <h2>Quem já votou (pelos códigos)</h2>
+        <div id="votersList"><div class="empty">Ninguém ainda.</div></div>
+      </div>
+      <div class="panel">
+        <h2>Classificação</h2>
+        <div id="rankList"><div class="empty">Cole e processe os votos acima.</div></div>
+      </div>
+      <div class="panel">
+        <h2>📊 Comparativo com o Campeonato</h2>
+        <p class="hint">Nota final da votação do campeonato (agosto/2026) vs. nota atual — pra acompanhar a oscilação de cada jogador ao longo do tempo.</p>
+        <div id="compareList"><div class="empty">Cole e processe os votos acima.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SORTEAR TIMES (MASTER) -->
+  <section id="tab-sortear" style="display:none;">
+    <div class="panel" id="sortearLocked">
+      <div class="lock-box">
+        <div class="lock-icon">🔒</div>
+        <h2>Acesso restrito</h2>
+        <p class="hint">Desbloqueia primeiro na aba "Resultado (Master)" com a senha — a sessão vale pras duas abas.</p>
+      </div>
+    </div>
+
+    <div id="sortearContent" style="display:none;">
+      <div class="panel">
+        <h2>Quem apareceu hoje?</h2>
+        <p class="hint">Marca os jogadores de linha presentes. A nota usada é a média da votação (se alguém não tiver nota ainda, entra com nota 5, neutra).</p>
+        <div id="attendanceGrid" class="attendance-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Goleiros presentes</h2>
+        <p class="hint">Distribuídos entre os times sorteados, um por vez. Se tiver mais times que goleiros, algum time fica sem goleiro fixo — combinem entre vocês.</p>
+        <div id="gkAttendanceGrid" class="attendance-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Configuração do sorteio</h2>
+        <p class="hint">O limite de jogadores por time depende de quantos goleiros estiverem marcados presentes acima: <b>2 goleiros → times de até 5</b> (não precisa revezar no gol) · <b>0 ou 1 goleiro → times de até 6</b> (sobra 1 pra revezar no gol quando faltar goleiro fixo). Se sobrar gente que não fecha um time cheio, um time fica mais curto — combinem de emprestar um jogador de outro time que estiver de fora naquela rodada.</p>
+        <p id="teamCountPreview" style="font-size:13.5px;color:var(--floodlight);font-weight:600;margin:0 0 12px;"></p>
+        <button class="primary" id="drawTeamsBtn">Sortear times equilibrados</button>
+      </div>
+
+      <div id="teamsResult"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const MASTER_PIN = "scs2026"; // troque aqui se quiser outra senha
+
+const BASE_PLAYERS = [
+  {name:"Marcelo", position:"DEF"},{name:"Lucas", position:"ATA"},{name:"Ighor", position:"DEF"},
+  {name:"Buzina", position:"ATA"},{name:"Felipe", position:"ATA"},{name:"Jonathan", position:"DEF"},
+  {name:"Paulo", position:"ATA"},{name:"Quintal", position:"DEF"},{name:"Toniolo", position:"ATA"},
+  {name:"Caio", position:"DEF"},{name:"Junior", position:"ATA"},{name:"Rodolfo", position:"ATA"},
+  {name:"Guilherme", position:"DEF"},{name:"Guilherme Mantovam", position:"DEF"},
+  {name:"Matheus Hipólito", position:"DEF"},{name:"Rafao", position:"ATA"},{name:"Argentino", position:"ATA"},
+  {name:"Matheus Duran", position:"ATA"},{name:"Rodrigo", position:"ATA"},{name:"Gui Martins", position:"DEF"},
+  {name:"Gui Cembrero", position:"DEF"},{name:"Renan A", position:"DEF"},{name:"David", position:"ATA"},
+  {name:"João Paulo", position:"ATA"},{name:"Eduardo", position:"DEF"},
+  {name:"Cadu", position:"GOL"},{name:"Gabriel", position:"GOL"}
+].map((p,i)=>({id:'p'+i, name:p.name, position:p.position}));
+
+let PLAYERS = [...BASE_PLAYERS];
+
+function getRemovedNames(){
+  try{
+    const saved = localStorage.getItem('scs_removed_players');
+    return saved ? JSON.parse(saved) : [];
+  }catch(e){ return []; }
+}
+
+function loadCustomPlayers(){
+  let custom = [];
+  try{
+    const saved = localStorage.getItem('scs_custom_players');
+    if(saved) custom = JSON.parse(saved);
+  }catch(e){ /* sem localStorage, segue só com a lista base */ }
+  const removed = getRemovedNames();
+  PLAYERS = [...BASE_PLAYERS, ...custom.map((p,i)=>({id:'custom'+i, name:p.name, position:p.position}))]
+    .filter(p=>!removed.includes(p.name));
+}
+
+function saveCustomPlayer(name, position){
+  let custom = [];
+  try{
+    const saved = localStorage.getItem('scs_custom_players');
+    if(saved) custom = JSON.parse(saved);
+  }catch(e){}
+  custom.push({name, position});
+  try{ localStorage.setItem('scs_custom_players', JSON.stringify(custom)); }catch(e){}
+  loadCustomPlayers();
+}
+
+function removePlayerByName(name){
+  const removed = getRemovedNames();
+  if(!removed.includes(name)) removed.push(name);
+  try{ localStorage.setItem('scs_removed_players', JSON.stringify(removed)); }catch(e){}
+  loadCustomPlayers();
+}
+
+function renderRemovePlayerSelect(){
+  const sel = document.getElementById('removePlayerSelect');
+  sel.innerHTML = PLAYERS.map(p=>`<option value="${p.name}">${p.name} (${p.position})</option>`).join('');
+}
+
+loadCustomPlayers();
+
+let voteCache = []; // array de {ratings: {pid:score}} — sem identidade
+let masterUnlocked = false;
+
+function toast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(()=>{ t.className='toast'; }, 2400);
+}
+
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['votar','apurar','sortear'].forEach(name=>{
+      document.getElementById('tab-'+name).style.display = (name===btn.dataset.tab) ? 'block' : 'none';
+    });
+    if(btn.dataset.tab === 'sortear'){
+      document.getElementById('sortearLocked').style.display = masterUnlocked ? 'none' : 'block';
+      document.getElementById('sortearContent').style.display = masterUnlocked ? 'block' : 'none';
+      if(masterUnlocked) renderAttendanceGrids();
+    }
+  });
+});
+
+function populateVoterSelect(){
+  const sel = document.getElementById('voterSelect');
+  sel.innerHTML = '<option value="">Selecione seu nome...</option>';
+  PLAYERS.forEach(p=>{
+    const opt = document.createElement('option');
+    opt.value = p.id; opt.textContent = p.name;
+    sel.appendChild(opt);
+  });
+}
+
+function getMySavedRatings(voterId){
+  const fromProcessed = voteCache.find(v=>v.voterId===voterId);
+  if(fromProcessed) return fromProcessed.ratings;
+  try{
+    const saved = localStorage.getItem('scs_myratings_'+voterId);
+    return saved ? JSON.parse(saved) : {};
+  }catch(e){ return {}; }
+}
+
+function saveMyRatings(voterId, ratings){
+  try{ localStorage.setItem('scs_myratings_'+voterId, JSON.stringify(ratings)); }catch(e){}
+}
+
+function refreshVoteCacheFromStorage(){
+  let raw = '';
+  try{ raw = localStorage.getItem('scs_import_area') || ''; }catch(e){}
+  if(!raw) return;
+  const byVoter = {};
+  let ambiguousCount = 0;
+  raw.split('\n').forEach(line=>{
+    const parsed = decodeVote(line);
+    if(parsed){
+      if(parsed.voterId) byVoter[parsed.voterId] = parsed.ratings;
+      else byVoter['ambiguo'+(ambiguousCount++)] = parsed.ratings;
+    }
+  });
+  voteCache = Object.entries(byVoter).map(([voterId,ratings])=>({voterId, ratings}));
+}
+
+function renderVoteList(voterId){
+  const list = document.getElementById('voteList');
+  list.innerHTML = '';
+  const previous = getMySavedRatings(voterId);
+  const others = PLAYERS.filter(p=>p.id!==voterId && p.position!=='GOL');
+  const hasPrevious = others.some(p=>previous[p.id]!==undefined);
+  if(hasPrevious){
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.style.marginBottom = '12px';
+    note.textContent = '🔄 Suas notas anteriores já vieram preenchidas — ajusta só quem for novo ou quem quiser mudar.';
+    list.appendChild(note);
+  }
+  others.forEach(p=>{
+    const startVal = previous[p.id] !== undefined ? previous[p.id] : 5;
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <span class="p-name">${p.name} <span class="pos-tag ${p.position}">${p.position}</span></span>
+      <div class="slider-block">
+        <input type="range" min="0" max="10" step="1" value="${startVal}" data-pid="${p.id}">
+        <span class="score-badge" id="badge-${p.id}">${startVal}</span>
+      </div>`;
+    list.appendChild(row);
+  });
+  list.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ document.getElementById('badge-'+inp.dataset.pid).textContent = inp.value; });
+  });
+  document.getElementById('voteListPanel').style.display = 'block';
+  document.getElementById('codeResultPanel').style.display = 'none';
+}
+
+document.getElementById('voterSelect').addEventListener('change', e=>{
+  if(!e.target.value){
+    document.getElementById('voteListPanel').style.display='none';
+    document.getElementById('codeResultPanel').style.display='none';
+    return;
+  }
+  renderVoteList(e.target.value);
+});
+
+function encodeVote(voterId, ratings){
+  return 'SCSV3:' + voterId + ':' + Object.entries(ratings).map(([pid,s])=>pid+'='+s).join(',');
+}
+function decodeVote(line){
+  line = line.trim();
+  if(!line) return null;
+  if(line.startsWith('SCSV3:')){
+    const rest = line.slice(6);
+    const sep = rest.indexOf(':');
+    if(sep === -1) return null;
+    const voterId = rest.slice(0, sep);
+    const ratingsStr = rest.slice(sep+1);
+    const ratings = {};
+    ratingsStr.split(',').forEach(pair=>{
+      const [pid,score] = pair.split('=');
+      if(pid && score!==undefined && !isNaN(Number(score))) ratings[pid]=Number(score);
+    });
+    return Object.keys(ratings).length ? {voterId, ratings} : null;
+  }
+  if(line.startsWith('SCSV2:')){ // votos antigos (formato anônimo) — inferimos o votante pelo ID que falta
+    const ratings = {};
+    line.slice(6).split(',').forEach(pair=>{
+      const [pid,score] = pair.split('=');
+      if(pid && score!==undefined && !isNaN(Number(score))) ratings[pid]=Number(score);
+    });
+    if(Object.keys(ratings).length === 0) return null;
+    const ratableIds = PLAYERS.filter(p=>p.position!=='GOL').map(p=>p.id);
+    const missing = ratableIds.filter(id=>!(id in ratings));
+    const inferredVoterId = missing.length === 1 ? missing[0] : null;
+    return {voterId: inferredVoterId, ratings};
+  }
+  return null;
+}
+
+document.getElementById('generateCodeBtn').addEventListener('click', ()=>{
+  const voterId = document.getElementById('voterSelect').value;
+  if(!voterId){ toast('Selecione seu nome primeiro', true); return; }
+  const ratings = {};
+  document.querySelectorAll('#voteList input[type=range]').forEach(inp=>{ ratings[inp.dataset.pid]=Number(inp.value); });
+  document.getElementById('codeOutput').value = encodeVote(voterId, ratings);
+  document.getElementById('codeResultPanel').style.display = 'block';
+  saveMyRatings(voterId, ratings);
+  toast('Voto gerado! Pode mandar 👍');
+});
+
+document.getElementById('copyCodeBtn').addEventListener('click', async ()=>{
+  const val = document.getElementById('codeOutput').value;
+  try{ await navigator.clipboard.writeText(val); toast('Copiado!'); }
+  catch(e){
+    const ta = document.getElementById('codeOutput'); ta.select();
+    try{ document.execCommand('copy'); toast('Copiado!'); }
+    catch(e2){ toast('Não consegui copiar — seleciona manualmente', true); }
+  }
+});
+
+document.getElementById('waShareBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('codeOutput').value;
+  const msg = encodeURIComponent(`Meu voto (anônimo) SCS:\n${val}`);
+  window.open('https://wa.me/?text=' + msg, '_blank');
+});
+
+// ---------- MASTER (locked) ----------
+document.getElementById('unlockBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('pinInput').value;
+  if(val === MASTER_PIN){
+    masterUnlocked = true;
+    document.getElementById('lockPanel').style.display = 'none';
+    document.getElementById('masterContent').style.display = 'block';
+    loadSavedVotes();
+    renderRemovePlayerSelect();
+  } else {
+    toast('Senha incorreta', true);
+  }
+});
+
+const PRELOADED_VOTES = `SCSV2:p1=7,p2=6,p3=4,p4=9,p5=6,p6=6,p7=8,p8=8,p9=8,p10=6,p11=8,p12=8,p13=8,p14=8,p15=2,p16=8,p17=5,p18=6,p19=7,p20=6,p21=7,p22=7,p23=5,p24=5
+SCSV2:p0=7,p1=8,p2=6,p3=2,p4=8,p5=5,p6=6,p7=7,p8=7,p9=7,p10=5,p11=8,p12=7,p13=7,p14=7,p15=1,p16=7,p17=3,p18=5,p19=7,p20=6,p22=7,p23=3,p24=7
+SCSV2:p0=5,p1=5,p2=5,p3=5,p4=10,p5=5,p6=5,p7=2,p8=0,p9=5,p10=5,p11=7,p12=5,p13=8,p14=8,p16=7,p17=2,p18=5,p19=5,p20=5,p21=5,p22=5,p23=8,p24=5
+SCSV2:p0=8,p1=8,p2=6,p3=3,p4=9,p5=5,p6=7,p7=9,p8=9,p9=8,p10=6,p12=8,p13=8,p14=9,p15=1,p16=10,p17=4,p18=5,p19=7,p20=6,p21=7,p22=7,p23=4,p24=4
+SCSV2:p0=6,p1=6,p2=6,p3=1,p4=6,p5=6,p6=5,p7=6,p8=5,p9=7,p10=5,p11=3,p12=8,p13=8,p14=6,p15=2,p16=6,p17=4,p18=7,p19=6,p20=5,p21=6,p22=7,p24=7
+SCSV2:p0=8,p1=8,p2=6,p3=5,p4=9,p5=6,p7=6,p8=8,p9=7,p10=8,p11=10,p12=7,p13=8,p14=8,p15=3,p16=9,p17=5,p18=7,p19=5,p20=6,p21=7,p22=7,p23=5,p24=5
+SCSV2:p0=8,p1=7,p2=5,p3=4,p4=9,p6=6,p7=7,p8=8,p9=6,p10=6,p11=9,p12=8,p13=7,p14=7,p15=2,p16=8,p17=5,p18=5,p19=6,p20=5,p21=6,p22=7,p23=4,p24=5
+SCSV2:p0=10,p1=8,p2=7,p3=2,p4=8,p5=5,p6=7,p7=7,p8=7,p10=5,p11=7,p12=10,p13=8,p14=8,p15=2,p16=7,p17=5,p18=6,p19=8,p20=7,p21=5,p22=7,p23=5,p24=5`;
+
+function loadSavedVotes(){
+  try{
+    const saved = localStorage.getItem('scs_import_area');
+    if(saved){
+      document.getElementById('importArea').value = saved;
+      processVotes(false);
+    } else {
+      // primeira vez nesse navegador: já carrega os votos que o Marcelo compartilhou
+      document.getElementById('importArea').value = PRELOADED_VOTES;
+      processVotes(false);
+    }
+  }catch(e){
+    document.getElementById('importArea').value = PRELOADED_VOTES;
+    processVotes(false);
+  }
+}
+
+function saveVotes(){
+  try{ localStorage.setItem('scs_import_area', document.getElementById('importArea').value); }
+  catch(e){ /* sem localStorage, só não salva */ }
+}
+
+function processVotes(showToast){
+  const raw = document.getElementById('importArea').value;
+  const lines = raw.split('\n');
+  let ok=0, fail=0;
+  const byVoter = {}; // voterId (inferido ou explícito) -> ratings mais recente
+  let ambiguousCount = 0;
+  lines.forEach(line=>{
+    const parsed = decodeVote(line);
+    if(parsed){
+      ok++;
+      if(parsed.voterId){
+        byVoter[parsed.voterId] = parsed.ratings; // último voto de cada pessoa sobrescreve o anterior
+      } else {
+        byVoter['ambiguo'+(ambiguousCount++)] = parsed.ratings; // não deu pra identificar quem votou (raro)
+      }
+    } else if(line.trim()){ fail++; }
+  });
+  voteCache = Object.entries(byVoter).map(([voterId,ratings])=>({voterId, ratings}));
+  renderRanking();
+  renderVotersList();
+  saveVotes();
+  if(showToast!==false) toast(`${ok} voto(s) processado(s)` + (fail>0?`, ${fail} inválido(s)`:''));
+}
+
+document.getElementById('processVotesBtn').addEventListener('click', ()=>processVotes(true));
+document.getElementById('importArea').addEventListener('input', saveVotes);
+
+document.getElementById('downloadVotesBtn').addEventListener('click', ()=>{
+  const raw = document.getElementById('importArea').value.trim();
+  if(!raw){ toast('Nada pra baixar ainda', true); return; }
+  const blob = new Blob([raw], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toLocaleString('pt-BR').replace(/[\/:]/g,'-').replace(/, /g,'_');
+  a.href = url; a.download = `votos-scs-${stamp}.txt`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Backup baixado!');
+});
+
+document.getElementById('clearVotesBtn').addEventListener('click', ()=>{
+  if(!confirm('Isso apaga todos os votos salvos nesse navegador. Confirma?')) return;
+  document.getElementById('importArea').value = '';
+  voteCache = [];
+  try{ localStorage.removeItem('scs_import_area'); }catch(e){}
+  renderRanking();
+  renderVotersList();
+  toast('Tudo limpo — pronto pra nova rodada');
+});
+
+function renderVotersList(){
+  const wrap = document.getElementById('votersList');
+  const known = voteCache.filter(v=>v.voterId && !v.voterId.startsWith('ambiguo'));
+  const ambiguousCount = voteCache.length - known.length;
+  if(voteCache.length===0){ wrap.innerHTML = '<div class="empty">Ninguém ainda.</div>'; return; }
+  let html = `<p class="hint" style="margin-bottom:10px;">${known.length} voto(s) identificado(s) automaticamente${ambiguousCount?` + ${ambiguousCount} código(s) que não deu pra identificar`:''}.</p>`;
+  html += known.map(v=>{
+    const p = PLAYERS.find(pl=>pl.id===v.voterId);
+    return `<div class="rank-row" style="padding:8px 0;"><span style="font-size:13.5px;">✅ ${p?p.name:v.voterId}</span></div>`;
+  }).join('');
+  const votedIds = new Set(known.map(v=>v.voterId));
+  const missing = PLAYERS.filter(p=>!votedIds.has(p.id));
+  if(missing.length){
+    html += `<p class="hint" style="margin:14px 0 6px;">Ainda faltam (${missing.length}):</p>`;
+    html += `<p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">${missing.map(p=>p.name).join(', ')}</p>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function computeAverages(){
+  const sums={}, counts={};
+  voteCache.forEach(v=>{
+    Object.entries(v.ratings).forEach(([pid,score])=>{
+      sums[pid]=(sums[pid]||0)+score; counts[pid]=(counts[pid]||0)+1;
+    });
+  });
+  const out = {};
+  PLAYERS.forEach(p=>{
+    out[p.id] = { avg: counts[p.id] ? sums[p.id]/counts[p.id] : null, count: counts[p.id] || 0 };
+  });
+  return out;
+}
+
+function renderRanking(){
+  const avgs = computeAverages();
+  const wrap = document.getElementById('rankList');
+  const sorted = [...PLAYERS].filter(p=>p.position!=='GOL').sort((a,b)=>{
+    const av = avgs[a.id].avg, bv = avgs[b.id].avg;
+    if(av===null && bv===null) return 0;
+    if(av===null) return 1; if(bv===null) return -1;
+    return bv-av;
+  });
+  wrap.innerHTML = '';
+  sorted.forEach((p,i)=>{
+    const a = avgs[p.id];
+    const row = document.createElement('div');
+    row.className = 'rank-row';
+    row.innerHTML = `
+      <span class="rank-pos">${i+1}</span>
+      <div class="rank-info">
+        <div class="rank-name">${p.name} <span class="pos-tag ${p.position}">${p.position}</span></div>
+        <div class="rank-meta">${a.count} voto(s)</div>
+      </div>
+      <span class="rank-score">${a.avg!==null?a.avg.toFixed(1):'–'}</span>`;
+    wrap.appendChild(row);
+  });
+  renderComparison(avgs);
+}
+
+// Notas finais da votação do campeonato (agosto/2026), usadas pro sorteio dos 4 times.
+// Contagem de votos daquela rodada não foi registrada por jogador — por isso não aparece aqui.
+const TOURNAMENT_RATINGS = {
+  "Toniolo":7.8, "Paulo":5.4, "Rodrigo":5.3, "Guilherme":7.9, "Ighor":6.0, "Renan A":5.8,
+  "Argentino":7.7, "Junior":5.8, "Matheus Duran":4.6, "Caio":7.7, "Gui Martins":6.1, "Gui Cembrero":5.8,
+  "Felipe":7.7, "David":6.6, "João Paulo":4.3, "Guilherme Mantovam":7.6, "Matheus Hipólito":6.4,
+  "Jonathan":5.6, "Rafao":2.9,
+  "Rodolfo":7.3, "Lucas":6.6, "Buzina":3.1, "Marcelo":7.5, "Quintal":6.4, "Eduardo":5.2
+};
+
+function renderComparison(avgs){
+  const wrap = document.getElementById('compareList');
+  const rows = PLAYERS.filter(p=>p.position!=='GOL' && TOURNAMENT_RATINGS[p.name]!==undefined).map(p=>{
+    const old = TOURNAMENT_RATINGS[p.name];
+    const cur = avgs[p.id].avg;
+    const delta = cur!==null ? cur - old : null;
+    return {name:p.name, old, cur, delta, count:avgs[p.id].count};
+  });
+  if(rows.length===0){ wrap.innerHTML = '<div class="empty">Sem dados suficientes ainda.</div>'; return; }
+  rows.sort((a,b)=>{
+    if(a.delta===null && b.delta===null) return 0;
+    if(a.delta===null) return 1; if(b.delta===null) return -1;
+    return b.delta - a.delta;
+  });
+  let html = `<table class="compare-table"><tr><th>Jogador</th><th>Campeonato</th><th>Atual</th><th>Variação</th><th>Votos</th></tr>`;
+  rows.forEach(r=>{
+    let deltaHtml = '–';
+    if(r.delta!==null){
+      const cls = r.delta > 0.05 ? 'delta-up' : (r.delta < -0.05 ? 'delta-down' : 'delta-flat');
+      const sign = r.delta > 0 ? '+' : '';
+      const arrow = r.delta > 0.05 ? '▲' : (r.delta < -0.05 ? '▼' : '—');
+      deltaHtml = `<span class="${cls}">${arrow} ${sign}${r.delta.toFixed(1)}</span>`;
+    }
+    html += `<tr><td>${r.name}</td><td>${r.old.toFixed(1)}</td><td>${r.cur!==null?r.cur.toFixed(1):'–'}</td><td>${deltaHtml}</td><td>${r.count}</td></tr>`;
+  });
+  html += '</table>';
+  wrap.innerHTML = html;
+}
+
+// ---------- SORTEAR TIMES ----------
+let attendance = {};
+let gkAttendance = {};
+
+function getTeamSizeCap(){
+  const gkPresentCount = PLAYERS.filter(p=>p.position==='GOL' && gkAttendance[p.id]).length;
+  return gkPresentCount >= 2 ? 5 : 6;
+}
+
+function planTeamSizes(presentCount, cap){
+  const numTeams = Math.ceil(presentCount / cap);
+  const base = Math.floor(presentCount / numTeams);
+  const remainder = presentCount % numTeams;
+  // 'remainder' times ficam com base+1 (o tamanho "cheio"), o resto fica com base (times curtos, que emprestam jogador)
+  const sizes = [];
+  for(let i=0;i<numTeams;i++) sizes.push(i < remainder ? base+1 : base);
+  return {numTeams, sizes};
+}
+
+function updateTeamCountPreview(){
+  const cap = getTeamSizeCap();
+  const presentCount = PLAYERS.filter(p=>p.position!=='GOL' && attendance[p.id]).length;
+  const preview = document.getElementById('teamCountPreview');
+  if(presentCount < cap*2){
+    preview.textContent = `${presentCount} presentes — não dá pra formar pelo menos 2 times (limite atual: ${cap}).`;
+    return;
+  }
+  const {numTeams, sizes} = planTeamSizes(presentCount, cap);
+  const maxSize = Math.max(...sizes);
+  const shortTeams = sizes.filter(s=>s < maxSize).length;
+  preview.textContent = `${presentCount} presentes → ${numTeams} time(s), tamanhos: ${sizes.join('/')}` + (shortTeams ? ` (${shortTeams} time(s) precisará(ão) de jogador emprestado)` : '') + '.';
+}
+
+function renderAttendanceGrids(){
+  const grid = document.getElementById('attendanceGrid');
+  grid.innerHTML = '';
+  PLAYERS.filter(p=>p.position!=='GOL').forEach(p=>{
+    if(attendance[p.id]===undefined) attendance[p.id] = true;
+    const item = document.createElement('label');
+    item.className = 'att-item' + (attendance[p.id] ? ' checked' : '');
+    item.innerHTML = `<input type="checkbox" data-pid="${p.id}" ${attendance[p.id]?'checked':''}> <span class="att-name">${p.name}</span>`;
+    grid.appendChild(item);
+  });
+  grid.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      attendance[inp.dataset.pid] = inp.checked;
+      inp.closest('.att-item').classList.toggle('checked', inp.checked);
+      updateTeamCountPreview();
+    });
+  });
+
+  const gkGrid = document.getElementById('gkAttendanceGrid');
+  gkGrid.innerHTML = '';
+  PLAYERS.filter(p=>p.position==='GOL').forEach(p=>{
+    if(gkAttendance[p.id]===undefined) gkAttendance[p.id] = true;
+    const item = document.createElement('label');
+    item.className = 'att-item' + (gkAttendance[p.id] ? ' checked' : '');
+    item.innerHTML = `<input type="checkbox" data-pid="${p.id}" ${gkAttendance[p.id]?'checked':''}> <span class="att-name">${p.name}</span>`;
+    gkGrid.appendChild(item);
+  });
+  gkGrid.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      gkAttendance[inp.dataset.pid] = inp.checked;
+      inp.closest('.att-item').classList.toggle('checked', inp.checked);
+      updateTeamCountPreview();
+    });
+  });
+
+  updateTeamCountPreview();
+}
+
+function makeCapacityAwareDistributor(sizes, teamsArr){
+  const numTeams = sizes.length;
+  const remaining = [...sizes];
+  let dir = 1, team = 0;
+  function advance(){
+    team += dir;
+    if(team === numTeams){ team = numTeams-1; dir = -1; }
+    else if(team < 0){ team = 0; dir = 1; }
+  }
+  return function(sortedPlayers){
+    sortedPlayers.forEach(p=>{
+      let attempts = 0;
+      while(remaining[team] <= 0 && attempts < numTeams*2){
+        advance();
+        attempts++;
+      }
+      teamsArr[team].push(p);
+      remaining[team]--;
+      advance();
+    });
+  };
+}
+
+document.getElementById('drawTeamsBtn').addEventListener('click', ()=>{
+  const cap = getTeamSizeCap();
+  const present = PLAYERS.filter(p=>p.position!=='GOL' && attendance[p.id]);
+  const avgs = computeAverages();
+
+  if(present.length < cap*2){
+    toast('Poucos jogadores presentes pra formar pelo menos 2 times', true);
+    return;
+  }
+
+  const {numTeams, sizes} = planTeamSizes(present.length, cap);
+  const withScore = present.map(p=>({...p, score: avgs[p.id].avg !== null ? avgs[p.id].avg : 5}));
+
+  const atacantes = withScore.filter(p=>p.position==='ATA').sort((a,b)=>b.score-a.score);
+  const defensores = withScore.filter(p=>p.position==='DEF').sort((a,b)=>b.score-a.score);
+
+  const teamsArr = Array.from({length:numTeams}, ()=>[]);
+  const distribute = makeCapacityAwareDistributor(sizes, teamsArr);
+  distribute(atacantes);
+  distribute(defensores); // continua o mesmo zigue-zague, respeitando o tamanho-alvo de cada time
+
+  const presentGks = PLAYERS.filter(p=>p.position==='GOL' && gkAttendance[p.id]);
+  const shuffledGks = [...presentGks].sort(()=>Math.random()-0.5);
+
+  // Times sem goleiro fixo pegam emprestado o jogador de menor nota de outro time
+  const borrowedGks = {}; // teamIndex -> {name, fromTeam}
+  const alreadyBorrowed = new Set();
+  for(let i = shuffledGks.length; i < numTeams; i++){
+    let bestPlayer = null, bestTeamIdx = -1, bestScore = Infinity;
+    teamsArr.forEach((team, idx)=>{
+      if(idx === i) return; // não empresta de si mesmo
+      team.forEach(p=>{
+        if(alreadyBorrowed.has(p.name)) return; // já está emprestado pra outro time
+        if(p.score < bestScore){ bestScore = p.score; bestPlayer = p; bestTeamIdx = idx; }
+      });
+    });
+    if(bestPlayer){
+      borrowedGks[i] = { name: bestPlayer.name, fromTeam: String.fromCharCode(65+bestTeamIdx) };
+      alreadyBorrowed.add(bestPlayer.name);
+    }
+  }
+
+  renderTeamsResult(teamsArr, cap, Math.max(...sizes), shuffledGks, borrowedGks, numTeams);
+});
+
+function renderTeamsResult(teamsArr, cap, maxSize, shuffledGks, borrowedGks, numTeams){
+  const wrap = document.getElementById('teamsResult');
+  wrap.innerHTML = '';
+
+  const note = document.createElement('div');
+  note.className = 'panel';
+  const borrowedCount = Object.keys(borrowedGks).length;
+  const gkNote = borrowedCount > 0
+    ? ` ${borrowedCount} time(s) sem goleiro fixo disponível — pegamos emprestado um jogador de outro time (marcado com 🧤 abaixo) pra cobrir enquanto esse time não estiver jogando.`
+    : '';
+  note.innerHTML = `<h2>Times sorteados</h2><p class="hint">${teamsArr.flat().length} jogadores de linha divididos em ${numTeams} times (limite de ${cap} por time).${gkNote}</p>`;
+  wrap.appendChild(note);
+
+  teamsArr.forEach((team, i)=>{
+    const avg = team.length ? (team.reduce((s,p)=>s+p.score,0)/team.length) : 0;
+    let gkLabel;
+    if(shuffledGks[i]){
+      gkLabel = shuffledGks[i].name;
+    } else if(borrowedGks[i]){
+      gkLabel = `${borrowedGks[i].name} <span style="color:var(--text-muted);">(emprestado do Time ${borrowedGks[i].fromTeam})</span>`;
+    } else {
+      gkLabel = '— sem goleiro —';
+    }
+    const isShort = team.length < maxSize;
+    const card = document.createElement('div');
+    card.className = 'team-card';
+    card.innerHTML = `
+      <h3>Time ${String.fromCharCode(65+i)} <span class="team-avg">média ${avg.toFixed(1)} · ${team.length} jog.</span></h3>
+      ${isShort ? `<div class="team-gk" style="color:var(--floodlight-dim);">⚠️ Time curto (${team.length} em vez de ${maxSize}) — combina de emprestar 1 jogador de outro time que estiver de fora nessa rodada.</div>` : ''}
+      <div class="team-gk">🧤 Goleiro: ${gkLabel}</div>
+      <ul class="team-list">
+        ${team.map(p=>`<li><span>${p.name} <span class="pos-tag ${p.position}" style="margin-left:4px;">${p.position}</span></span><span class="tl-score">${p.score.toFixed(1)}</span></li>`).join('')}
+      </ul>`;
+    wrap.appendChild(card);
+  });
+}
+
+document.getElementById('addPlayerBtn').addEventListener('click', ()=>{
+  const nameInput = document.getElementById('newPlayerName');
+  const name = nameInput.value.trim();
+  const position = document.getElementById('newPlayerPosition').value;
+  if(!name){ toast('Digita o nome do jogador', true); return; }
+  if(PLAYERS.some(p=>p.name.toLowerCase() === name.toLowerCase())){
+    toast('Já existe um jogador com esse nome', true);
+    return;
+  }
+  saveCustomPlayer(name, position);
+  nameInput.value = '';
+  populateVoterSelect();
+  renderRanking();
+  renderRemovePlayerSelect();
+  if(masterUnlocked && document.getElementById('sortearContent').style.display === 'block'){
+    renderAttendanceGrids();
+  }
+  toast(`${name} adicionado! (só nesse navegador, por enquanto)`);
+});
+
+document.getElementById('removePlayerBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('removePlayerSelect').value;
+  if(!name) return;
+  if(!confirm(`Remover ${name}? Isso só afeta esse navegador — pra remover de vez pra todo mundo, me avisa no chat.`)) return;
+  removePlayerByName(name);
+  populateVoterSelect();
+  renderRanking();
+  renderRemovePlayerSelect();
+  if(masterUnlocked && document.getElementById('sortearContent').style.display === 'block'){
+    renderAttendanceGrids();
+  }
+  toast(`${name} removido nesse navegador.`);
+});
+
+refreshVoteCacheFromStorage();
+populateVoterSelect();
+</script>
+</body>
+</html>
